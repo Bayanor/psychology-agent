@@ -1,6 +1,9 @@
 # Personal notes (not version-controlled)
 lessons.md
 
+# Therapeutic mode notes (/therapy) — personal, never committed
+private/
+
 # Sub-projects have their own independent git repos
 safety-quotient/
 pje-framework/

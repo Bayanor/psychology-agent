@@ -743,6 +743,7 @@ psychology-agent/
 | `/retrospect` | Skill   | Evaluation    | Retrospective pattern generator (predictions, wins, recurrence) |
 | `/adjudicate` | Command | Decisions     | Multi-option knock-on comparison, resolution  |
 | `/capacity`   | Command | Housekeeping  | Assess cognitive architecture capacity        |
+| `/therapy`    | Command | Support       | Honest support conversation — not clinical care; notes stay in gitignored `private/` |
 
 ---
 

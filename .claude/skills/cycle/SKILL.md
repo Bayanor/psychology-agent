@@ -34,6 +34,11 @@ which this repository does not contain. Markdown already serves as the source of
 **Asks before publishing:** /cycle never commits or pushes until the user answers
 the question in Step 12. This holds when another skill, such as `/iterate`, starts it.
 
+**Therapy sessions stay out:** if the session used therapeutic mode (`/therapy`),
+record nothing about those conversations in any step: no lab-notebook entry, no
+journal, lessons, or TODO item, no memory update, no snapshot. Document only
+changes to the repository itself. If nothing else happened, skip every step.
+
 **Design principle:** The psychology agent maintains several overlapping documents at
 different levels of abstraction. Each serves a distinct audience and purpose:
 

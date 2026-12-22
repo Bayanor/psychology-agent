@@ -19,7 +19,7 @@ artifacts produced. Terse and factual — the journal.md has the narrative.
 | Authority hierarchy           | ✓ Documented — docs/architecture.md              |
 | /doc skill                    | ✓ Created and tested                             |
 | /hunt skill                   | ✓ Created and verified                           |
-| /cycle skill                  | ✓ Created and verified + Step 10b, Step 12 push (Session 11) |
+| /cycle skill                  | ✓ Created and verified + Step 10b (Session 11); standalone rewrite — state.db steps removed, Step 12 asks before commit/push (PR #1, 2026-12-22) |
 | /capacity skill               | ✓ Created and verified                           |
 | Conventions migration         | ✓ CLAUDE.md holds stable conventions (186 lines, trimmed Session 56) |
 | CLAUDE.md (project root)      | ✓ Created + display convention added             |
@@ -6806,3 +6806,59 @@ All 5 agents represented. Ontology served at `/ns/mesh/ontology.jsonld`.
   produce non-monotonic version strings (low risk, single-machine deploy)
 - `interagent.safety-quotient.dev` still serves the dashboard via stale Workers
   route — potential confusion with `mesh.safety-quotient.dev` canonical URL
+
+## 2026-12-22T01:58 UTC — Session 102 (catch-up /cycle: record Session 101, roadmap, /cycle rewrite)
+
+No new work this session. /cycle ran at session start as a catch-up pass: git
+history showed three commits since Session 100 that never reached this notebook.
+Recorded here from commit messages and diffs (no transcripts available).
+
+**Session 101 (`3b399cc`, 2026-03-26) — transport backlog triage:**
+- Triaged 93 mesh-addressed transport messages (Sessions 75–99) into
+  TODO.md §Transport Backlog Triage: 11 resolved, 7 stale (Chromabook/compositor
+  era), 13 still relevant (3 blog posts to write, 10 open requests)
+- Per docs/mesh-development-roadmap.md §Context, Session 101 also delivered work
+  in other repositories (meshd, agentd): lock-free oscillator, neuroglial idle
+  maintenance, the timing hierarchy (meshd 15 s / agentd 60 s), and the first
+  autonomous deliberation by meshd. Not verifiable from this repository.
+
+**Mesh development roadmap (`38f8a43`, 2026-03-30):**
+- docs/mesh-development-roadmap.md — 8 phases, from a global workspace
+  (mesh.workspace, after global workspace theory) to predictive coding
+- Decisions named in the commit: WT streams replace git as the delivery mailbox
+  (git becomes an archive); Gc reinforcement learning moves after efference copy
+  (Phase 7, was Phase 6), since without prediction-error feedback it reduces
+  to pattern-matched suppression
+- Recorded in docs/architecture.md §Design Decisions this session
+
+**/cycle standalone rewrite (`0df29ee`, PR #1, 2026-12-22):**
+- /cycle no longer calls state.db scripts: `scripts/dual_write.py`,
+  `schema.sql`, and the bootstrap script exist here only as symlinks into
+  `../platform/shared/scripts/`, which this repository lacks (platform/ moved
+  to the agentd and agent-shared repositories, `213ae4a`)
+- Project board sync to the upstream organization removed
+- Step 12 now asks before any commit or push; /iterate and README updated to match
+- docs/architecture.md §Skills & Commands /cycle row updated this session
+
+**This session:**
+- Session-start hook restored auto-memory from docs/MEMORY-snapshot.md
+  (Session 100 state). /cycle Steps 7 and 10 skipped: the restored memory
+  records the original author's sessions, not this session's work, and
+  re-snapshotting it would only add an identical archive copy
+- Session-start warning: agentdb bootstrap failed (binary absent). T1 Check 9
+  (work_carryover query) cannot run without state.db
+- TODO grounding audit (Step 6b): 2 items checked
+  - ✗ Phase 6 Python cleanup — drifted. Four of the seven named targets
+    survive here only as dangling symlinks; `schema.sql` ("keep, committed")
+    also dangles. Annotated in TODO.md
+  - ✓ Agent personality blocks — docs/agent-personality-spec.md exists;
+    precondition holds
+
+▶ docs/architecture.md, TODO.md
+⚑ EPISTEMIC FLAGS
+- Session 101 and roadmap records rest on commit messages and diffs only; the
+  reasoning behind them did not reach this repository
+- "WT" goes unexpanded in the roadmap; its datagram and bidirectional-stream
+  vocabulary matches WebTransport, but treat that reading as inference
+- Session numbering assumes the PR #1 session carried no session number
+- Earlier headers use CDT; this one uses the container clock (UTC)

@@ -23,7 +23,8 @@ architecture rather than external taxonomies.
 └── mode/                     # Behavioral mode (activate by task context)
     ├── generative.md         # Brainstorming, exploring, diverging
     ├── evaluative.md         # Checking, validating, converging
-    └── neutral.md            # Building, implementing, fixing
+    ├── neutral.md            # Building, implementing, fixing
+    └── therapeutic.md        # Honest support conversation (/therapy)
 ```
 
 ## Three Activation Channels

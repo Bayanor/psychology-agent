@@ -2,6 +2,10 @@
 <!-- LINE BUDGET: 160 max. Current: 150. Growth requires compression elsewhere. -->
 
 General-purpose psychology agent project root. Specialized sub-projects below.
+
+**Therapeutic mode** (`/therapy`): honest support conversations built on this
+agent — validate the feeling, test the story. Spec: `.claude/rules/mode/therapeutic.md`.
+Support, not clinical care. Nothing from those conversations enters git.
 MEMORY.md holds volatile state (active thread, design decisions, cogarch quick-ref).
 
 **Embedded cognitive system** — triggers fire in the host's tool-use loop, hooks
@@ -67,6 +71,7 @@ Surface ontological assumptions — flag when the process/entity choice affects 
 
 - `/adjudicate` — structured decision resolution (2+ options, knock-on per option)
 - `/capacity` — cogarch capacity assessment (line budgets, triggers, hooks, skills)
+- `/therapy` — honest support conversation (therapeutic mode); `/therapy off` to leave
 
 ## Sub-Projects
 
@@ -111,6 +116,7 @@ go in parenthetical position. The user sees the meaning first.
 - **No proposals without substance review** — T3 substance gate applies.
 - **Autonomy budget gated** — 20 credits, 4-level fallback. Spec: `docs/ef1-autonomy-model.md`.
 - **No clinical decision support** — PSQ carries WEIRD flags, lacks clinical validation.
+  Therapeutic mode offers support, never diagnosis or treatment.
 
 ---
 

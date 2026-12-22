@@ -429,6 +429,14 @@ v1-release-consultation.
   generate_manifest.py, bootstrap_state_db.py, export_public_state.py,
   autonomy-budget.py, scripts/state/ package. Keep schema.sql (embedded + committed).
   *Precondition: agentdb running in production for ≥ 1 week without fallback (clock starts 2026-03-12)*
+  *Grounding audit (Session 102): drifted. In this repository dual_write.py,
+  cross_repo_fetch.py, generate_manifest.py, and bootstrap_state_db.py already
+  exist only as dangling symlinks into `../platform/shared/scripts/` (platform/
+  extracted, `213ae4a`). schema.sql dangles too, so "keep schema.sql (committed)"
+  no longer holds here. Real files remain: export_public_state.py,
+  autonomy-budget.py, scripts/state/. agentdb absent from this checkout, so the
+  precondition cannot be checked here. Rescope to: remove dangling symlinks,
+  decide on the three real targets, restore or re-home schema.sql.*
 
 ---
 

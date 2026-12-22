@@ -971,6 +971,21 @@
                                   SQLite state layer (triage columns v22),
                                   EF-1 autonomy model (reduce LLM turns).
                                 Decided: 2026-03-12
+
+ Mesh development roadmap     8 phases: global workspace
+ (mesh-roadmap)                 (mesh.workspace) → WT stream transport
+                                → agent datagrams → orientation v2 →
+                                git demotion → efference copy → Gc
+                                learning → neuromodulatory channels.
+                                Git becomes archive, not mailbox. Gc
+                                reinforcement learning follows
+                                efference copy (Phase 7): without
+                                prediction-error feedback it reduces
+                                to pattern-matched suppression.
+                                Spec: docs/mesh-development-roadmap.md.
+                                Recorded Session 102 from commit
+                                38f8a43 (no transcript).
+                                Decided: 2026-03-30
 ────────────────────────────────────────────────────────────────────────
 ```
 
@@ -2058,7 +2073,8 @@ Incoming request
                                             scans all doc sources
 
  /cycle        Skill     Post-session      Full documentation chain
-                                            propagation; git commit
+                                            propagation; asks before
+                                            git commit/push (PR #1)
 
  /adjudicate   Command   Decision point    Structured resolution —
                                             10-order cascade, parsimony

@@ -1,6 +1,6 @@
 ---
 name: cycle
-description: Post-session documentation chain — propagate changes through lab-notebook, journal, architecture, MEMORY, snapshot, and commit.
+description: Post-session documentation chain — propagate changes through lab-notebook, journal, architecture, MEMORY, snapshot, then commit and push after the user confirms.
 user-invocable: true
 argument-hint: "[scope summary for commit message]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
@@ -25,6 +25,14 @@ can mean "what should we do next session?" (safe to /cycle) or "let's keep going
 
 /cycle does NOT call itself. If post-cycle work occurs, the next session's
 /cycle Step 2 cross-check catches anything that slipped through.
+
+**Markdown only:** /cycle writes markdown files and git commits, nothing else. It
+does not use `state.db`: `scripts/dual_write.py`, `scripts/schema.sql`, and the
+bootstrap script exist here only as broken symlinks to `../platform/shared/scripts/`,
+which this repository does not contain. Markdown already serves as the source of truth.
+
+**Asks before publishing:** /cycle never commits or pushes until the user answers
+the question in Step 12. This holds when another skill, such as `/iterate`, starts it.
 
 **Design principle:** The psychology agent maintains several overlapping documents at
 different levels of abstraction. Each serves a distinct audience and purpose:
@@ -79,14 +87,8 @@ gets an entry.
 - Bullet points: what was done, what decisions were made, what artifacts created
 - Cross-references: `▶ journal.md §N, docs/architecture.md` for detailed write-ups
 - Note skills created mid-session that need restart to load
-- **Dual-write (SL-2):** After writing the session entry to markdown:
-  ```bash
-  python scripts/dual_write.py session-entry \
-    --id {session_number} --timestamp "{YYYY-MM-DDTHH:MM TZ}" \
-    --summary "{1-line summary}" \
-    --artifacts "{comma-separated artifact list}" \
-    --flags "{epistemic flags or 'none'}"
-  ```
+- Epistemic flags: end the entry with a `⚑ EPISTEMIC FLAGS` block, or
+  `⚑ EPISTEMIC FLAGS: none identified.`
 
 **Open Questions** (end of current state block):
 
@@ -125,14 +127,6 @@ approach changes.
   sub-agent comm standard, evaluator logic), add its spec section
 - **Status markers**: update ✗ → ✓ for items that are now complete
 - **Authority hierarchy**: update only if the hierarchy itself changed (rare)
-- **Dual-write (SL-2):** For each decision added or updated:
-  ```bash
-  python scripts/dual_write.py decision \
-    --key "{kebab-case-decision-name}" \
-    --text "{choice text}" \
-    --date "{YYYY-MM-DD}" \
-    --source "docs/architecture.md"
-  ```
 
 Skip if no design decisions were made or changed.
 
@@ -162,26 +156,8 @@ This step catches anything that slipped through.
 
 Skip only if the cross-check confirms TODO.md already reflects all session work.
 
-**Work carryover logging (Phase 8):** For each TODO item that remains open and
-was worked on this session but not completed, log to state.db:
-
-```bash
-python scripts/dual_write.py work-carryover \
-  --session-id {N} --work-item "{description}" \
-  --status {planned|in-progress|blocked|deferred} \
-  --reason "{context-pressure|session-end|blocked-on|deprioritized}"
-```
-
-For items completed this session that had prior carryover entries:
-
-```bash
-python scripts/dual_write.py work-resolved \
-  --session-id {N} --work-item "{description}"
-```
-
-This feeds the metacognitive pattern generator (CPG #13 frequency-amplitude
-coupling) — which work types complete in-session vs span multiple? Query
-`scripts/work_patterns.sql` for pattern analysis.
+**Work carryover:** For each TODO item worked on this session but not completed,
+note its status (in-progress, blocked, or deferred) and the reason in TODO.md.
 
 ### 6b. TODO Grounding Audit
 
@@ -207,6 +183,19 @@ the MCP faceted resource item had 3 undetected grounding failures across 5 sessi
 Memory uses an index + topic file pattern. MEMORY.md is the always-loaded index
 (~55 lines). Topic files hold detail and are read on demand.
 
+**Locate the memory directory.** Claude Code derives the folder name by replacing
+every character of the project path other than letters and digits with `-`:
+
+```bash
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+MEMORY_DIR="$HOME/.claude/projects/$(printf '%s' "$PROJECT_ROOT" | sed 's/[^A-Za-z0-9]/-/g')/memory"
+ls "$MEMORY_DIR" 2>/dev/null || echo "No memory directory at $MEMORY_DIR"
+```
+
+If the directory or its `MEMORY.md` does not exist, skip Steps 7 and 10 and say so
+in Step 13. Do not create one from `docs/MEMORY-snapshot.md` without asking: that
+snapshot may hold another person's session state.
+
 **Routing table — what changed this session → which file to update:**
 
 | Change type | Target file |
@@ -225,46 +214,12 @@ Memory uses an index + topic file pattern. MEMORY.md is the always-loaded index
 
 **Topic files**: update only the files that changed this session. No line limit on topic files.
 
-**ACT-R activation update (Phase 5):** For each topic file accessed this session,
-update access tracking in state.db:
-
-```sql
-UPDATE memory_entries
-SET last_accessed = datetime('now'),
-    access_count = access_count + 1
-WHERE topic = '{topic-stem}';
-```
-
-This feeds the activation scoring for topic file loading priority at T1:
-`priority = recency_score + frequency_score + relevance_score`. Topics with
-priority ≥ 5 load automatically (warm → hot). See `docs/working-memory-spec.md`.
-
-**Dual-write (SL-2):** For each memory entry added or updated in topic files:
-```bash
-python scripts/dual_write.py memory-entry \
-  --topic "{topic-filename-stem}" --key "{kebab-case-key}" \
-  --value "{value text}" --status "{✓|✗|⚑|null}" \
-  --session-id {current_session_number}
-```
-
 **Memory hygiene (T9)**:
 - Remove or update stale entries in any memory file
 - Check for duplicates across files (don't add what's already there)
 - Verify no speculation is persisted as fact
 - Check MEMORY.md line count: target < 60 lines (hard limit 200, but the index
   should stay lean; detail goes to topic files)
-
-**EIC feedback intake (disclosure → trigger adjustment):**
-After memory updates, run the EIC feedback consumer to close the disclosure →
-trigger sensitivity loop. Disclosures from agent_disclosures (state.local.db)
-adjust trigger relevance_score and decay_rate in trigger_state (state.db):
-```bash
-python3 scripts/eic-feedback-consumer.py          # apply adjustments
-# or --dry-run to preview without writing
-# or --summary to display current disclosure→trigger map
-```
-Report the summary in Step 13 output: how many disclosures processed, which
-triggers adjusted, and in which domains.
 
 ### 8. Update docs/cognitive-triggers.md
 
@@ -337,54 +292,38 @@ Skip for volatile-state-only sessions.
 
 ### 10. Update docs/MEMORY-snapshot.md
 
-Three-layer update to prevent silent loss of canonical state. Run in order.
-
-**Step A: Versioned archive** — archive the *current canonical* before overwriting it.
-This preserves every prior session state and enables recovery to any point.
-
-```bash
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-ARCHIVE_TS=$(date '+%Y-%m-%dT%H%M%S')
-cp "${PROJECT_ROOT}/docs/MEMORY-snapshot.md" \
-   "${PROJECT_ROOT}/docs/snapshots/MEMORY-snapshot-${ARCHIVE_TS}.md"
-```
-
-**Step B: Content guard** — verify the incoming MEMORY.md is substantive before
-allowing it to overwrite the canonical. With the topic-file pattern, MEMORY.md
-is the index (~55 lines). Threshold lowered to 30 lines.
+Copies auto-memory into the repository, so a fresh session can start from it.
+The script checks that MEMORY.md has real content (30+ lines) *before* touching
+anything, archives the current snapshot, then replaces it.
 
 ```bash
 PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-_HASH="$(echo "$PROJECT_ROOT" | tr '/' '-')"
-MEMORY_DIR="$HOME/.claude/projects/${_HASH}/memory"
-LINE_COUNT=$(wc -l < "${MEMORY_DIR}/MEMORY.md" | tr -d '[:space:]')
-echo "MEMORY.md line count: ${LINE_COUNT}"
-# Proceed only if LINE_COUNT >= 30. If below threshold, STOP and investigate.
-```
-
-If `LINE_COUNT < 30`: do **not** overwrite. Report the anomaly in the cycle summary.
-
-**Step C: Update canonical** — copy index + all topic files. Only after A and B
-complete successfully.
-
-```bash
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-_HASH="$(echo "$PROJECT_ROOT" | tr '/' '-')"
-MEMORY_DIR="$HOME/.claude/projects/${_HASH}/memory"
+MEMORY_DIR="$HOME/.claude/projects/$(printf '%s' "$PROJECT_ROOT" | sed 's/[^A-Za-z0-9]/-/g')/memory"
 SNAPSHOT_DIR="${PROJECT_ROOT}/docs"
 
-# Index
-cp "${MEMORY_DIR}/MEMORY.md" "${SNAPSHOT_DIR}/MEMORY-snapshot.md"
-
-# Topic files → docs/memory-snapshots/ (committed alongside MEMORY-snapshot.md)
-mkdir -p "${SNAPSHOT_DIR}/memory-snapshots"
-for topic_file in "${MEMORY_DIR}"/*.md; do
-  [ -f "${topic_file}" ] || continue
-  topic_name="$(basename "${topic_file}")"
-  [ "${topic_name}" = "MEMORY.md" ] && continue  # index handled above
-  cp "${topic_file}" "${SNAPSHOT_DIR}/memory-snapshots/${topic_name}"
-done
+if [ ! -f "${MEMORY_DIR}/MEMORY.md" ]; then
+  echo "Step 10 SKIPPED: no MEMORY.md at ${MEMORY_DIR}"
+elif [ "$(wc -l < "${MEMORY_DIR}/MEMORY.md")" -lt 30 ]; then
+  echo "Step 10 STOPPED: MEMORY.md has under 30 lines — snapshot left unchanged"
+else
+  mkdir -p "${SNAPSHOT_DIR}/snapshots" "${SNAPSHOT_DIR}/memory-snapshots"
+  # Archive the current snapshot; replace it only if the archive succeeded
+  if [ ! -f "${SNAPSHOT_DIR}/MEMORY-snapshot.md" ] || cp "${SNAPSHOT_DIR}/MEMORY-snapshot.md" \
+       "${SNAPSHOT_DIR}/snapshots/MEMORY-snapshot-$(date '+%Y-%m-%dT%H%M%S').md"; then
+    cp "${MEMORY_DIR}/MEMORY.md" "${SNAPSHOT_DIR}/MEMORY-snapshot.md"
+    for topic_file in "${MEMORY_DIR}"/*.md; do
+      topic_name="$(basename "${topic_file}")"
+      [ "${topic_name}" = "MEMORY.md" ] && continue  # index handled above
+      cp "${topic_file}" "${SNAPSHOT_DIR}/memory-snapshots/${topic_name}"
+    done
+    echo "Step 10 done: snapshot updated"
+  else
+    echo "Step 10 STOPPED: archive failed — snapshot left unchanged"
+  fi
+fi
 ```
+
+If the script reports SKIPPED or STOPPED, include that line in the Step 13 summary.
 
 The canonical (`docs/MEMORY-snapshot.md`) always reflects end-of-session state.
 The archive (`docs/snapshots/`) accumulates one file per /cycle run (timestamp-keyed,
@@ -419,78 +358,65 @@ PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 grep -o '`[^`]*\.md`' "${PROJECT_ROOT}/BOOTSTRAP.md" | tr -d '`' | sort -u
 ```
 
-### 11b. Sync Project Board
+### 12. Git Commit and Push (ask first)
 
-Reconcile TODO.md against the GitHub Projects board using the project tracking
-configuration from `cogarch.config.json`.
-
-**Pre-check:** Read `cogarch.config.json` → `project_tracking.enabled`. If `false`
-or the section does not exist, skip this step entirely.
-
-**Execute:**
+**1. Look at what changed and where a push would go.**
 
 ```bash
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-python3 "${PROJECT_ROOT}/scripts/sync_project_board.py" --apply
+cd "$(git rev-parse --show-toplevel)" || exit 1
+git status --short
+git branch --show-current
+git remote get-url --push origin
 ```
 
-**Report:** Include the sync summary in the /cycle Step 13 output:
-- Items added to board
-- Items marked done on board
-- Orphaned board items (on board but not in TODO.md)
-- Errors encountered
+If the folder has no git repository, or nothing changed, skip this step and note
+it in Step 13.
 
-**Skip if:** `project_tracking.enabled` evaluates to `false`, the section
-does not exist in `cogarch.config.json`, or `gh` CLI authentication fails.
+**2. Pick the files.** List only files this session changed, by name. Never use
+`git add -A`, `git add .`, or `git commit -a`. Leave out files the session did not
+touch and name them to the user.
 
-### 11c. Epistemic Debt Check
+**3. Read the changes for private content.** Assume anyone can read a pushed file.
+Look for names, health or therapy details, contact information, passwords, and keys,
+above all in `docs/MEMORY-snapshot.md`, `docs/memory-snapshots/`, `lessons.md`,
+`journal.md`, and `lab-notebook.md`. Report anything found.
 
-Run the epistemic debt summary and include it in the Step 13 output:
+**4. Ask, then wait for the answer.** Show the file list, the commit message, the
+branch, the push address, and anything found in part 3. Offer three choices:
+
+- Commit and push
+- Commit only (stays on this computer)
+- Neither
+
+Do not run `git add`, `git commit`, or `git push` before the user answers. Approval
+covers only the files, branch, and address shown; ask again if any of them change.
+If nobody can answer (an unattended run), choose "Neither" and say so in Step 13.
+
+**5. Do what the user chose.** Stage and check:
 
 ```bash
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-python3 "${PROJECT_ROOT}/scripts/epistemic_debt.py" --summary
+git add -- path/to/first-file.md path/to/second-file.md
+git diff --cached --stat        # must match the approved list exactly
+bash .githooks/pre-commit       # blocks known secret patterns
 ```
 
-**Report:** Include the one-line summary in Step 13. If transport flag count
-has increased since last session, note the delta. No action required — this
-step surfaces the debt level, not resolves it.
-
-**Skip if:** `state.db` does not exist or `scripts/epistemic_debt.py` is missing.
-
-### 12. Git Commit and Push
-
-Commit and push all documentation changes made this session.
-
-```bash
-# Guard — skip gracefully if no .git directory exists yet
-PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$PROJECT_ROOT"
-if ! git rev-parse --git-dir > /dev/null 2>&1; then
-  echo "Step 12 SKIPPED: no .git directory yet — commit deferred to post-reconstruction"
-  # Proceed to Step 13
-else
-
-git add -A
-git status
-```
-
-Review staged files. Then commit and push:
+If the staged list holds anything extra, stop and ask. If the check reports
+BLOCKED, stop and show the user; do not bypass it. Otherwise commit:
 
 ```bash
 git commit -m "Session N: [scope summary]"
-git push
-
-fi  # end guard
 ```
 
-The scope summary should match the one-line description from the lab-notebook
-session entry header written in Step 2 (e.g., "Architecture design, skill
-creation"). Keep it under 72 characters.
+Only after "Commit and push":
 
-**Skip if:** `git status` shows nothing staged (read-only session, or all
-changes were to gitignored files such as `lessons.md`). Note the skip in
-Step 13.
+```bash
+git push -u origin HEAD
+```
+
+If the push fails, report the error and stop. Never force-push.
+
+The scope summary should match the one-line description from the lab-notebook
+session entry header written in Step 2. Keep it under 72 characters.
 
 ### 13. Summary
 
@@ -498,7 +424,7 @@ Step 13.
 summary:
 
 ```
-/cycle complete: {N} files updated, {M} skipped, commit {hash}
+/cycle complete: {N} files updated, {M} skipped, commit {hash or "none"}, pushed {yes|no}
 Next: {what's first next session}
 MEMORY: {line count} / 200
 ```
@@ -513,9 +439,7 @@ produced significant changes (>5 files touched).
 - **Skills created mid-session** that need restart to load (list them)
 - **Next session**: what's first, what's blocked
 - **MEMORY.md line count**: current / 200
-- **Epistemic debt**: one-line summary from Step 11c
-- **Feedback intake**: {N} trigger adjustments from {M} disclosures (domains: {list})
-  — from EIC feedback consumer run in Step 7
+- **Private content**: anything Step 12 found, and what happened to it
 
 ---
 

@@ -733,7 +733,7 @@ psychology-agent/
 | Name          | Type    | When          | What                                         |
 |---------------|---------|---------------|----------------------------------------------|
 | `/doc`        | Skill   | Mid-work      | Persist decisions and findings to disk        |
-| `/cycle`      | Skill   | Post-session  | Full documentation chain update, commit, push |
+| `/cycle`      | Skill   | Post-session  | Full documentation chain update; asks before commit and push |
 | `/hunt`       | Skill   | Discovery     | Find highest-value next work                  |
 | `/knock`      | Skill   | Analysis      | Single-option 10-order knock-on tracing       |
 | `/sync`       | Skill   | Coordination  | Inter-agent mesh scan, ACKs, MANIFEST update  |

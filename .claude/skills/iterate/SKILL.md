@@ -160,8 +160,8 @@ After execution:
 2. **State what changed** — which files were modified
 3. **Runner-up note** — "Next highest-value item is [runner-up] if you
    want to /iterate again."
-4. **Auto-/cycle** — run /cycle to propagate changes and commit. This
-   ensures every /iterate leaves a clean, committed state.
+4. **Auto-/cycle** — run /cycle to propagate changes. /cycle asks the
+   user before it commits or pushes; wait for that answer.
 
 ---
 
